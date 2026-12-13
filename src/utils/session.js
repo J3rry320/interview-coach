@@ -181,13 +181,14 @@ export async function saveEvaluation({ questionId, answer, evaluation, durationS
     throw new Error("Question not found");
   }
 
+  // Replace, rather than add, the score when a question is re-evaluated.
+  session.totalScore += evaluation.score - (question.evaluation?.score || 0);
   question.answer = answer;
   question.evaluation = evaluation;
   if (durationSeconds !== undefined) {
     question.durationSeconds = durationSeconds;
   }
 
-  session.totalScore += evaluation.score;
   session.completedQuestions = session.questions.filter((q) => q.answer).length;
 
   if (session.completedQuestions >= session.totalQuestions) {

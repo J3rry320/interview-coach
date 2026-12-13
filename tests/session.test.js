@@ -112,6 +112,38 @@ describe("session module", () => {
     assert.equal(loadedCompleted.status, "completed");
   });
 
+  test("re-evaluating a question replaces its score instead of accumulating it", async () => {
+    const session = await createSession({ role: "Backend Engineer", level: "mid", totalQuestions: 2 });
+    await addQuestion({
+      question: "What is the event loop?",
+      category: "Node.js",
+      difficulty: "medium",
+      expectedTopics: []
+    }, session.id);
+
+    const evaluate = (score, verdict, answer) => saveEvaluation({
+      questionId: 0,
+      answer,
+      evaluation: {
+        score,
+        verdict,
+        feedback: "",
+        strengths: [],
+        missingPoints: [],
+        idealAnswer: ""
+      }
+    }, session.id);
+
+    const first = await evaluate(80, "correct", "first answer");
+    assert.equal(first.totalScore, 80);
+
+    const second = await evaluate(40, "incorrect", "revised answer");
+    assert.equal(second.totalScore, 40);
+    assert.equal(second.completedQuestions, 1);
+    assert.equal(second.questions[0].evaluation.score, 40);
+    assert.equal(second.questions[0].answer, "revised answer");
+  });
+
   test("lists all sessions sorted by date descending", async () => {
     const session1 = await createSession({ role: "A", level: "junior", totalQuestions: 1 });
     session1.createdAt = new Date(Date.now() - 10000).toISOString();
